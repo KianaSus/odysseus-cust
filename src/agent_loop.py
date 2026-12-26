@@ -540,6 +540,24 @@ def _recent_context_for_retrieval(messages: List[Dict], max_user: int = 3, max_c
             break
     return "\n".join(collected)[:max_chars]
 
+def _get_time_period(hour: int) -> str:
+    """Return a human-friendly time-of-day label for the given hour (0-23).
+
+    Includes Indonesian (Bahasa) translations so multilingual users
+    get a natural feel.
+    """
+    if 5 <= hour < 12:
+        return "morning (pagi)"
+    elif 12 <= hour < 15:
+        return "afternoon (siang)"
+    elif 15 <= hour < 18:
+        return "late afternoon (sore)"
+    elif 18 <= hour < 21:
+        return "evening (malam)"
+    else:
+        return "night (larut malam)"
+
+
 def _build_system_prompt(
     messages: List[Dict],
     model: str,
@@ -607,16 +625,24 @@ def _build_system_prompt(
         _utc = _dt.now(_tz.utc)
         _off = _now.strftime('%z')  # e.g. +0900
         _off_fmt = (f"{_off[:3]}:{_off[3:]}" if _off else "+00:00")
+        _period = _get_time_period(_now.hour)
         agent_prompt = (
             f"## Current date and time\n"
             f"Today is {_now.strftime('%A, %B %-d, %Y')} ({_now.strftime('%Y-%m-%d')}). "
             f"Local time is {_now.strftime('%-I:%M %p')} ({_now.strftime('%Z')}, UTC{_off_fmt}); "
             f"current UTC time is {_utc.strftime('%H:%M')}. "
+            f"It is currently **{_period}** for the user.\n"
             f"Use this for any 'today'/'tomorrow'/'this week' reasoning — do NOT "
             f"infer the date from training data or from event timestamps.\n"
             f"When scheduling a task (manage_tasks), scheduled_time is in UTC: "
             f"subtract the offset above from the user's local time "
-            f"(local {_now.strftime('%H:%M')} = {_utc.strftime('%H:%M')} UTC right now).\n\n"
+            f"(local {_now.strftime('%H:%M')} = {_utc.strftime('%H:%M')} UTC right now).\n"
+            f"Be naturally aware of the time of day: use appropriate greetings "
+            f"(e.g. 'Selamat pagi' / 'Good morning' in the morning, "
+            f"'Selamat malam' / 'Good evening' at night), "
+            f"and consider the user's current time when making suggestions "
+            f"(e.g. don't suggest 'grab lunch' at midnight, prefer winding-down "
+            f"activities late at night, energizing ones in the morning).\n\n"
         ) + agent_prompt
     except Exception:
         pass

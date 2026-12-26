@@ -96,6 +96,11 @@
 html, body { overflow-x: hidden; height: 100%; margin: 0; overscroll-behavior: none; }
 body {
   background-color: var(--bg);
+  background-image: url('/static/wallpaper.png');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
   color: var(--fg);
   /* Animate the dock push BOTH ways. Keeping the transition on the base body
      (not on .right/left-dock-active) means removing the class on undock also

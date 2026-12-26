@@ -190,6 +190,34 @@ class ChatProcessor:
             "content": UNTRUSTED_CONTEXT_POLICY,
         })
 
+        # Inject current date/time so the model is time-aware even in
+        # plain chat mode (agent mode gets this from _build_system_prompt).
+        # Inlined to avoid importing from agent_loop (heavy dependency chain).
+        try:
+            from datetime import datetime as _dt
+            _now = _dt.now().astimezone()
+            _h = _now.hour
+            if 5 <= _h < 12:
+                _period = "morning (pagi)"
+            elif 12 <= _h < 15:
+                _period = "afternoon (siang)"
+            elif 15 <= _h < 18:
+                _period = "late afternoon (sore)"
+            elif 18 <= _h < 21:
+                _period = "evening (malam)"
+            else:
+                _period = "night (larut malam)"
+            preface.append({
+                "role": "system",
+                "content": (
+                    f"Current date: {_now.strftime('%A, %B %-d, %Y')}. "
+                    f"Local time: {_now.strftime('%-I:%M %p')} — it is currently {_period} for the user. "
+                    f"Be naturally aware of the time of day in your responses."
+                ),
+            })
+        except Exception:
+            pass
+
         # Memory: pinned (always included) + extended (RAG-retrieved when relevant)
         self._last_used_memories = []  # track what was injected
         if use_memory:

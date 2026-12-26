@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galeri 3D Kustom dengan Refleksi - Optimal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+        
+        body {
+            margin: 0;
+            background-color: #111;
+            font-family: 'Poppins', sans-serif;
+            overflow: hidden;
+        }
+
+        #main-page {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 99%, #fad0c4 100%);
+            background-size: cover;
+            background-position: center;
+            transition: opacity 0.7s ease-in-out, background 1s ease-in-out;
+            text-align: center;
+        }
+        
+        #main-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        #button-group {
+            display: flex;
+            gap: 1rem;
+        }
+
+        h1 {
+            color: white;
+            margin-bottom: 20px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        #image-counter {
+            color: white;
+            background-color: rgba(0,0,0,0.2);
+            padding: 0.5rem 1rem;
+            border-radius: 99px;
+            font-size: 0.9rem;
+            transition: opacity 0.3s;
+        }
+
+        .glass-button {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            border-radius: 12px;
+            padding: 15px 30px;
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .glass-button:hover {
+            background: rgba(255, 255, 255, 0.35);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.5);
+            transform: translateY(-2px);
+        }
+
+        #gallery-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.7s ease-in-out, visibility 0s 0.7s;
+            background-color: rgba(0, 0, 0, 0.15);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        #gallery-overlay.visible {
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.7s ease-in-out;
+        }
+        
+        #close-gallery-btn {
+            position: absolute;
+            top: 2rem;
+            right: 2rem;
+            z-index: 1010;
+            background: rgba(0, 0, 0, 0.3);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+            transition: all 0.3s ease;
+        }
+
+        #close-gallery-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+
+        #apply-wallpaper-btn {
+            position: absolute;
+            bottom: 3rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1010;
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            padding: 12px 24px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 16px;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            transition: opacity 0.5s ease, visibility 0s 0.5s;
+            opacity: 0;
+            visibility: hidden;
+        }
+        
+        #apply-wallpaper-btn.visible {
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.5s ease;
+        }
+
+        #apply-wallpaper-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        #gallery-container {
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+    
+    <input type="file" id="image-input" accept="image/*" multiple hidden>
+
+    <div id="main-page">
+        <div id="main-container">
+            <h1>Galeri 3D Kustom</h1>
+            <div id="button-group">
+                <button id="add-image-btn" class="glass-button">Tambah Gambar</button>
+                <button id="open-gallery-btn" class="glass-button">Lihat Galeri 3D</button>
+            </div>
+            <p id="image-counter" style="opacity: 0;">0 gambar ditambahkan</p>
+        </div>
+    </div>
+
+    <div id="gallery-overlay">
+        <button id="close-gallery-btn">&times;</button>
+        <button id="apply-wallpaper-btn">Terapkan sebagai Wallpaper</button>
+        
+        <div id="gallery-container" class="relative w-full h-screen overflow-hidden"></div>
+
+        <div id="info" class="info-box absolute top-8 left-8 text-white/80 z-10 p-4 bg-black/20 rounded-lg pointer-events-none">
+            <h1 class="text-3xl font-bold mb-2">Cinematic 3D Gallery</h1>
+            <p id="instruction" class="text-sm">Arahkan kursor untuk efek. Gunakan panah ← →, scroll, atau drag untuk navigasi. Klik ganda untuk fokus.</p>
+        </div>
+
+        <div class="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-black/30 pointer-events-none"></div>
+    </div>
+
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.5/gsap.min.js"></script>
+
+    <script type="x-shader/x-vertex" id="vertexShader">
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+    </script>
+    <script type="x-shader/x-fragment" id="fragmentShader">
+        uniform sampler2D uTexture;
+        uniform vec2 uImageSize;
+        uniform vec2 uPlaneSize;
+        uniform float uBorderRadius;
+        uniform float uAlpha;
+        // uniform float uHoverState; // DIHAPUS
+        varying vec2 vUv;
+        
+        float roundedBoxSDF(vec2 p, vec2 s, float r) {
+            return length(max(abs(p) - s + r, 0.0)) - r;
+        }
+
+        void main() {
+            vec2 aspectPlane = vec2(uPlaneSize.x, uPlaneSize.y);
+            vec2 aspectImage = vec2(uImageSize.x, uImageSize.y);
+            float ratioPlane = aspectPlane.x / aspectPlane.y;
+            float ratioImage = aspectImage.x / aspectImage.y;
+            
+            vec2 uv = vUv;
+            if (ratioPlane > ratioImage) {
+                float newHeight = (aspectPlane.x * aspectImage.y) / aspectImage.x;
+                uv.y = uv.y * (aspectPlane.y / newHeight) - (aspectPlane.y - newHeight) / (2.0 * newHeight);
+            } else {
+                float newWidth = (aspectPlane.y * aspectImage.x) / aspectImage.y;
+                uv.x = uv.x * (aspectPlane.x / newWidth) - (aspectPlane.x - newWidth) / (2.0 * newWidth);
+            }
+            
+            vec2 p = (vUv - 0.5) * 2.0;
+            float sdf = roundedBoxSDF(p, vec2(1.0), uBorderRadius);
+            float alphaMask = 1.0 - step(0.0, sdf);
+
+            if (alphaMask < 0.1) discard;
+
+            vec4 color = texture2D(uTexture, uv);
+
+            // Logika pewarnaan sepia DIHAPUS
+            
+            color.a *= uAlpha * alphaMask;
+            gl_FragColor = color;
+        }
+    </script>
+
+    <script type="x-shader/x-fragment" id="fragmentShaderReflection">
+        uniform sampler2D uTexture;
+        uniform vec2 uImageSize;
+        uniform vec2 uPlaneSize;
+        uniform float uBorderRadius;
+        uniform float uAlpha;
+        // uniform float uHoverState; // DIHAPUS
+        varying vec2 vUv;
+        
+        float roundedBoxSDF(vec2 p, vec2 s, float r) {
+            return length(max(abs(p) - s + r, 0.0)) - r;
+        }
+
+        void main() {
+            vec2 aspectPlane = vec2(uPlaneSize.x, uPlaneSize.y);
+            vec2 aspectImage = vec2(uImageSize.x, uImageSize.y);
+            float ratioPlane = aspectPlane.x / aspectPlane.y;
+            float ratioImage = aspectImage.x / aspectImage.y;
+            
+            vec2 uv = vUv;
+            if (ratioPlane > ratioImage) {
+                float newHeight = (aspectPlane.x * aspectImage.y) / aspectImage.x;
+                uv.y = uv.y * (aspectPlane.y / newHeight) - (aspectPlane.y - newHeight) / (2.0 * newHeight);
+            } else {
+                float newWidth = (aspectPlane.y * aspectImage.x) / aspectImage.y;
+                uv.x = uv.x * (aspectPlane.x / newWidth) - (aspectPlane.x - newWidth) / (2.0 * newWidth);
+            }
+            
+            vec2 p = (vUv - 0.5) * 2.0;
+            float sdf = roundedBoxSDF(p, vec2(1.0), uBorderRadius);
+            float alphaMask = 1.0 - step(0.0, sdf);
+
+            if (alphaMask < 0.1) discard;
+
+            vec4 color = texture2D(uTexture, uv);
+            
+            // Logika pewarnaan sepia DIHAPUS
+
+            float gradient = 1.0 - smoothstep(0.0, 0.6, vUv.y);
+            
+            color.a *= uAlpha * alphaMask * gradient * 0.25;
+            gl_FragColor = color;
+        }
+    </script>
+
+    <script type="module">
+        let galleryApp = null;
+        let galleryItems = [];
+
+        const mainPage = document.getElementById('main-page');
+        const galleryOverlay = document.getElementById('gallery-overlay');
+        const openBtn = document.getElementById('open-gallery-btn');
+        const closeBtn = document.getElementById('close-gallery-btn');
+        const applyBtn = document.getElementById('apply-wallpaper-btn');
+        const addImageBtn = document.getElementById('add-image-btn');
+        const imageInput = document.getElementById('image-input');
+        const imageCounter = document.getElementById('image-counter');
+        const instructionText = document.getElementById('instruction');
+
+        addImageBtn.addEventListener('click', () => imageInput.click());
+
+        imageInput.addEventListener('change', (e) => {
+            const files = e.target.files;
+            if (!files.length) return;
+
+            const MAX_SIZE = 1024;
+
+            Array.from(files).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.src = event.target.result;
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        let { width, height } = img;
+
+                        if (width > height) {
+                            if (width > MAX_SIZE) {
+                                height *= MAX_SIZE / width;
+                                width = MAX_SIZE;
+                            }
+                        } else {
+                            if (height > MAX_SIZE) {
+                                width *= MAX_SIZE / height;
+                                height = MAX_SIZE;
+                            }
+                        }
+
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        
+                        const resizedImageDataUrl = canvas.toDataURL(file.type); 
+                        galleryItems.push({ image: resizedImageDataUrl, title: file.name });
+                        updateCounter();
+                    };
+                };
+                reader.readAsDataURL(file);
+            });
+            e.target.value = '';
+        });
+
+
+        function updateCounter() {
+            imageCounter.textContent = `${galleryItems.length} gambar ditambahkan`;
+            imageCounter.style.opacity = '1';
+        }
+
+        openBtn.addEventListener('click', () => {
+            if (galleryItems.length === 0) {
+                const dialog = document.createElement('div');
+                dialog.style.cssText = 'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); z-index: 9999; text-align: center;';
+                dialog.innerHTML = `<p style="color: black; margin-bottom: 1rem;">Galeri kosong. Silakan tambahkan gambar terlebih dahulu.</p><button id="ok-btn" class="glass-button" style="color: black; background: #eee;">OK</button>`;
+                document.body.appendChild(dialog);
+                document.getElementById('ok-btn').onclick = () => document.body.removeChild(dialog);
+                return;
+            }
+            galleryOverlay.classList.add('visible');
+            if (galleryApp) galleryApp.destroy();
+            const galleryOptions = { items: galleryItems, borderRadius: 0.1, scrollSpeed: 0.5, scrollEase: 0.1 };
+            galleryApp = new App(document.getElementById('gallery-container'), galleryOptions);
+            
+            galleryApp.medias.forEach(media => media.animateIn());
+        });
+
+        closeBtn.addEventListener('click', () => {
+            galleryOverlay.classList.remove('visible');
+            if (galleryApp) {
+                galleryApp.stop();
+                setTimeout(() => {
+                    if (galleryApp) {
+                        galleryApp.destroy();
+                        galleryApp = null;
+                    }
+                }, 700);
+            }
+        });
+
+        class Media {
+            constructor(app, gl, scene, planeGeometry, titleGeometry, index, item, options = {}) {
+                Object.assign(this, { app, gl, scene, planeGeometry, titleGeometry, index, item, options });
+                this.width = 300; 
+                this.height = 400;
+                this.gap = 50;
+                this.widthTotal = this.width + this.gap;
+                this.extra = 0;
+                this.offset = this.index * this.widthTotal;
+
+                const sharedUniforms = {
+                    uTexture: { value: null },
+                    uImageSize: { value: new THREE.Vector2(1, 1) },
+                    uPlaneSize: { value: new THREE.Vector2(this.width, this.height) },
+                    uBorderRadius: { value: this.options.borderRadius || 0.1 },
+                    uAlpha: { value: 0.0 },
+                    // uHoverState: { value: 0.0 } // DIHAPUS
+                };
+
+                this.material = new THREE.ShaderMaterial({
+                    uniforms: THREE.UniformsUtils.clone(sharedUniforms),
+                    vertexShader: document.getElementById('vertexShader').textContent,
+                    fragmentShader: document.getElementById('fragmentShader').textContent,
+                    transparent: true
+                });
+
+                this.reflectionMaterial = new THREE.ShaderMaterial({
+                    uniforms: THREE.UniformsUtils.clone(sharedUniforms),
+                    vertexShader: document.getElementById('vertexShader').textContent,
+                    fragmentShader: document.getElementById('fragmentShaderReflection').textContent,
+                    transparent: true
+                });
+
+                const loader = new THREE.TextureLoader();
+                loader.load(this.item.image, (texture) => {
+                    this.material.uniforms.uTexture.value = texture;
+                    this.reflectionMaterial.uniforms.uTexture.value = texture;
+                    
+                    const imageSize = new THREE.Vector2(texture.image.naturalWidth, texture.image.naturalHeight);
+                    this.material.uniforms.uImageSize.value.copy(imageSize);
+                    this.reflectionMaterial.uniforms.uImageSize.value.copy(imageSize);
+
+                    this.app.triggerUpdate();
+
+                }, undefined, (err) => console.error('Gagal memuat gambar:', err));
+
+                this.mesh = new THREE.Mesh(this.planeGeometry, this.material);
+                this.mesh.scale.set(this.width, this.height, 1);
+                this.mesh.userData.media = this;
+                this.scene.add(this.mesh);
+
+                this.reflectionMesh = new THREE.Mesh(this.planeGeometry, this.reflectionMaterial);
+                this.reflectionMesh.scale.set(this.width, -this.height, 1);
+                this.scene.add(this.reflectionMesh);
+
+                this.createTitle();
+            }
+
+            createTitle() {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                canvas.width = 400; canvas.height = 80;
+                ctx.fillStyle = this.options.textColor || '#ffffff';
+                ctx.font = `bold 20px ${this.options.font || 'Inter'}`;
+                ctx.textAlign = 'center';
+                ctx.fillText(this.item.title, canvas.width / 2, canvas.height / 2 + 8);
+                
+                const titleTexture = new THREE.CanvasTexture(canvas);
+                titleTexture.minFilter = THREE.LinearFilter;
+                this.titleMaterial = new THREE.MeshBasicMaterial({ map: titleTexture, transparent: true, opacity: 0 });
+                
+                this.titleMesh = new THREE.Mesh(this.titleGeometry, this.titleMaterial);
+                this.titleMesh.scale.set(200, 40, 1);
+                this.scene.add(this.titleMesh);
+            }
+
+            update(scroll) {
+                const currentX = this.offset + this.extra - scroll;
+                
+                this.mesh.position.x = currentX;
+                this.reflectionMesh.position.x = currentX;
+                this.titleMesh.position.x = currentX;
+                
+                this.mesh.position.y = 0;
+                const reflectionGap = 15;
+                const reflectionTopY = -this.height / 2 - reflectionGap;
+                this.reflectionMesh.position.y = reflectionTopY - (this.height / 2);
+                this.titleMesh.position.y = this.height / 2 + 40;
+
+                const totalWidth = this.options.items.length * this.widthTotal;
+                const halfScreen = window.innerWidth / 2;
+                
+                if (currentX < -halfScreen - this.width) {
+                    this.extra += totalWidth;
+                } else if (currentX > halfScreen + this.width) {
+                    this.extra -= totalWidth;
+                }
+            }
+            
+            onHover() {
+                const onUpdate = () => this.app.triggerUpdate();
+                gsap.to(this.mesh.position, { z: 50, duration: 0.5, ease: 'power2.out', onUpdate });
+                gsap.to(this.reflectionMesh.position, { z: 50, duration: 0.5, ease: 'power2.out' });
+                // gsap.to(this.material.uniforms.uHoverState, { value: 1.0, duration: 0.5, ease: 'power2.out' }); // DIHAPUS
+            }
+
+            onLeave() {
+                const onUpdate = () => this.app.triggerUpdate();
+                gsap.to(this.mesh.position, { z: 0, duration: 0.5, ease: 'power2.out', onUpdate });
+                gsap.to(this.reflectionMesh.position, { z: 0, duration: 0.5, ease: 'power2.out' });
+                // gsap.to(this.material.uniforms.uHoverState, { value: 0.0, duration: 0.5, ease: 'power2.out' }); // DIHAPUS
+            }
+
+            animateOut() {
+                const onUpdate = () => this.app.triggerUpdate();
+                gsap.to(this.material.uniforms.uAlpha, { value: 0, duration: 0.7, ease: 'power2.out', onUpdate });
+                gsap.to(this.reflectionMaterial.uniforms.uAlpha, { value: 0, duration: 0.7, ease: 'power2.out' });
+                gsap.to(this.titleMaterial, { opacity: 0, duration: 0.7, ease: 'power2.out' });
+            }
+            animateIn() {
+                const onUpdate = () => this.app.triggerUpdate();
+                gsap.to(this.material.uniforms.uAlpha, { value: 1.0, duration: 1, ease: 'power2.inOut', onUpdate });
+                gsap.to(this.reflectionMaterial.uniforms.uAlpha, { value: 1.0, duration: 1, ease: 'power2.inOut' });
+                gsap.to(this.titleMaterial, { opacity: 1.0, duration: 1, ease: 'power2.inOut' });
+            }
+
+            dispose() {
+                this.scene.remove(this.mesh);
+                this.scene.remove(this.reflectionMesh);
+                this.scene.remove(this.titleMesh);
+                
+                if(this.material.uniforms.uTexture.value) this.material.uniforms.uTexture.value.dispose();
+                this.material.dispose();
+                
+                this.reflectionMaterial.dispose();
+                
+                if(this.titleMaterial.map) this.titleMaterial.map.dispose();
+                this.titleMaterial.dispose();
+            }
+        }
+
+        class App {
+            constructor(container, options = {}) {
+                Object.assign(this, { container, options });
+                this.isAnimating = false;
+                this.isGalleryActive = true;
+                this.isZoomed = false;
+                this.zoomedMedia = null;
+                this.hoveredMedia = null;
+                this.scroll = { target: 0, current: 0, ease: options.scrollEase || 0.1 };
+                this.animationFrameId = null;
+                
+                this.bindedOnWheel = this.onWheel.bind(this);
+                this.bindedOnMouseDown = this.onMouseDown.bind(this);
+                this.bindedOnMouseUp = this.onMouseUp.bind(this);
+                this.bindedOnMouseMove = this.onMouseMove.bind(this);
+                this.bindedOnTouchStart = this.onTouchStart.bind(this);
+                this.bindedOnTouchEnd = this.onTouchEnd.bind(this);
+                this.bindedOnTouchMove = this.onTouchMove.bind(this);
+                this.bindedOnDblClick = this.onDblClick.bind(this);
+                this.bindedOnClick = this.onClick.bind(this);
+                this.bindedOnResize = this.onResize.bind(this);
+                this.bindedApplyClick = this.onApplyClick.bind(this);
+                this.bindedOnKeyDown = this.onKeyDown.bind(this);
+                
+                this.init();
+            }
+
+            init() {
+                this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.container.appendChild(this.renderer.domElement);
+                
+                this.raycaster = new THREE.Raycaster();
+                this.mouse = new THREE.Vector2();
+                
+                this.createScene();
+                this.createGeometries();
+                this.createMedias();
+                this.addEventListeners();
+                this.onResize();
+                this.start();
+            }
+
+            start() { 
+                this.update();
+                cancelAnimationFrame(this.animationFrameId);
+                this.animationFrameId = null;
+            }
+            
+            stop() { 
+                if (this.animationFrameId) {
+                    cancelAnimationFrame(this.animationFrameId);
+                    this.animationFrameId = null; 
+                }
+            }
+
+            triggerUpdate() {
+                if (!this.animationFrameId) {
+                    this.animationFrameId = requestAnimationFrame(this.update.bind(this));
+                }
+            }
+
+            destroy() {
+                this.stop();
+                
+                window.removeEventListener('wheel', this.bindedOnWheel);
+                window.removeEventListener('mousedown', this.bindedOnMouseDown);
+                window.removeEventListener('mouseup', this.bindedOnMouseUp);
+                window.removeEventListener('mousemove', this.bindedOnMouseMove);
+                window.removeEventListener('touchstart', this.bindedOnTouchStart);
+                window.removeEventListener('touchend', this.bindedOnTouchEnd);
+                window.removeEventListener('touchmove', this.bindedOnTouchMove);
+                window.removeEventListener('dblclick', this.bindedOnDblClick);
+                window.removeEventListener('click', this.bindedOnClick);
+                window.removeEventListener('resize', this.bindedOnResize);
+                window.removeEventListener('keydown', this.bindedOnKeyDown);
+                applyBtn.removeEventListener('click', this.bindedApplyClick);
+                
+                this.medias.forEach(media => media.dispose());
+                this.medias = [];
+                
+                this.planeGeometry.dispose();
+                this.titleGeometry.dispose();
+
+                this.renderer.dispose();
+                if (this.container.contains(this.renderer.domElement)) {
+                    this.container.removeChild(this.renderer.domElement);
+                }
+            }
+
+            createScene() {
+                this.scene = new THREE.Scene();
+                this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+                this.originalCameraPosition = new THREE.Vector3(0, 0, 600);
+                this.camera.position.copy(this.originalCameraPosition);
+                this.cameraLookAtTarget = new THREE.Vector3(0, 0, 0);
+            }
+
+            createGeometries() { 
+                this.planeGeometry = new THREE.PlaneGeometry(1, 1, 16, 16); 
+                this.titleGeometry = new THREE.PlaneGeometry(1, 1, 1, 1);
+            }
+
+            createMedias() {
+                this.medias = [];
+                const items = this.options.items || [];
+                this.options.items = items.length > 1 ? [...items, ...items] : [...items];
+                this.options.items.forEach((item, index) => {
+                    this.medias.push(new Media(this, this.renderer.getContext(), this.scene, this.planeGeometry, this.titleGeometry, index, item, this.options));
+                });
+            }
+
+            addEventListeners() {
+                this.isDown = false; this.startX = 0; this.scrollLeft = 0;
+                window.addEventListener('wheel', this.bindedOnWheel, { passive: true });
+                window.addEventListener('mousedown', this.bindedOnMouseDown);
+                window.addEventListener('mouseup', this.bindedOnMouseUp);
+                window.addEventListener('mousemove', this.bindedOnMouseMove);
+                window.addEventListener('touchstart', this.bindedOnTouchStart, { passive: true });
+                window.addEventListener('touchend', this.bindedOnTouchEnd);
+                window.addEventListener('touchmove', this.bindedOnTouchMove, { passive: true });
+                window.addEventListener('dblclick', this.bindedOnDblClick);
+                window.addEventListener('click', this.bindedOnClick);
+                window.addEventListener('resize', this.bindedOnResize);
+                window.addEventListener('keydown', this.bindedOnKeyDown);
+                applyBtn.addEventListener('click', this.bindedApplyClick);
+            }
+
+            onKeyDown(e) {
+                if (!this.isGalleryActive) return;
+                if (e.key === 'ArrowRight') this.scroll.target += 100;
+                else if (e.key === 'ArrowLeft') this.scroll.target -= 100;
+                this.triggerUpdate();
+            }
+
+            onWheel(e) { 
+                if (this.isGalleryActive) {
+                    this.scroll.target += e.deltaY * this.options.scrollSpeed; 
+                    this.triggerUpdate();
+                }
+            }
+            onMouseDown(e) { if (this.isGalleryActive) { this.isDown = true; this.startX = e.pageX; this.scrollLeft = this.scroll.target; }}
+            onMouseUp() { this.isDown = false; }
+            
+            onMouseMove(e) { 
+                if (!this.isGalleryActive) return;
+
+                if (this.isDown) { // Dragging
+                    e.preventDefault(); 
+                    this.scroll.target = this.scrollLeft - (e.pageX - this.startX) * 2; 
+                } else { // Hovering
+                    this.mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                    this.mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                    this.raycaster.setFromCamera(this.mouse, this.camera);
+                    const intersects = this.raycaster.intersectObjects(this.medias.map(m => m.mesh));
+
+                    if (intersects.length > 0) {
+                        const newHoveredMedia = intersects[0].object.userData.media;
+                        if (this.hoveredMedia && this.hoveredMedia !== newHoveredMedia) {
+                            this.hoveredMedia.onLeave();
+                        }
+                        if (this.hoveredMedia !== newHoveredMedia) {
+                            this.hoveredMedia = newHoveredMedia;
+                            this.hoveredMedia.onHover();
+                        }
+                    } else {
+                        if (this.hoveredMedia) {
+                            this.hoveredMedia.onLeave();
+                            this.hoveredMedia = null;
+                        }
+                    }
+                }
+                this.triggerUpdate();
+            }
+
+            onTouchStart(e) { if (this.isGalleryActive) { this.isDown = true; this.startX = e.touches[0].pageX; this.scrollLeft = this.scroll.target; }}
+            onTouchEnd() { this.isDown = false; }
+            onTouchMove(e) { 
+                if (this.isGalleryActive && this.isDown) { 
+                    this.scroll.target = this.scrollLeft - (e.touches[0].pageX - this.startX) * 2; 
+                    this.triggerUpdate();
+                }
+            }
+            
+            onDblClick(e) {
+                if (this.isAnimating || this.isZoomed) return;
+                const target = this.hoveredMedia;
+                if (target) {
+                    this.zoomToImage(target);
+                }
+            }
+
+            onClick(e) {
+                if (this.isAnimating || !this.isZoomed) return;
+                if (e.target.id !== 'apply-wallpaper-btn') this.returnToGallery();
+            }
+
+            onApplyClick() {
+                if (this.isAnimating || !this.isZoomed || !this.zoomedMedia) return;
+                const imageUrl = this.zoomedMedia.item.image;
+                mainPage.style.background = `url('${imageUrl}')`;
+                mainPage.style.backgroundSize = 'cover';
+                mainPage.style.backgroundPosition = 'center';
+                closeBtn.click();
+            }
+
+            zoomToImage(targetMedia) {
+                this.isAnimating = true; this.isGalleryActive = false; this.isZoomed = true; this.zoomedMedia = targetMedia;
+                instructionText.textContent = "Click 'Terapkan' untuk wallpaper, atau klik area lain untuk kembali.";
+                applyBtn.classList.add('visible');
+                
+                if (this.hoveredMedia) {
+                    this.hoveredMedia.onLeave();
+                    this.hoveredMedia = null;
+                }
+
+                this.medias.forEach(media => { if (media !== targetMedia) media.animateOut(); });
+                const targetPosition = new THREE.Vector3(targetMedia.mesh.position.x, targetMedia.mesh.position.y, 350);
+                gsap.to(this.camera.position, { ...targetPosition, duration: 1.5, ease: 'power3.inOut', onUpdate: () => this.triggerUpdate() });
+                gsap.to(this.cameraLookAtTarget, { 
+                    x: targetMedia.mesh.position.x, y: targetMedia.mesh.position.y, z: targetMedia.mesh.position.z, 
+                    duration: 1.5, ease: 'power3.inOut', onComplete: () => { this.isAnimating = false; }
+                });
+                this.triggerUpdate();
+            }
+
+            returnToGallery() {
+                this.isAnimating = true; this.isZoomed = false; this.zoomedMedia = null;
+                instructionText.textContent = 'Arahkan kursor untuk efek. Gunakan panah ← →, scroll, atau drag untuk navigasi. Klik ganda untuk fokus.';
+                applyBtn.classList.remove('visible');
+                gsap.to(this.camera.position, { ...this.originalCameraPosition, duration: 1.5, ease: 'power3.inOut', onUpdate: () => this.triggerUpdate() });
+                gsap.to(this.cameraLookAtTarget, { 
+                    x: 0, y: 0, z: 0, 
+                    duration: 1.5, ease: 'power3.inOut', onComplete: () => { 
+                        this.isAnimating = false; 
+                        this.isGalleryActive = true; 
+                        this.triggerUpdate();
+                    }
+                });
+                this.medias.forEach(media => media.animateIn());
+            }
+
+            onResize() {
+                this.camera.aspect = window.innerWidth / window.innerHeight;
+                this.camera.updateProjectionMatrix();
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.triggerUpdate();
+            }
+
+            update() {
+                this.scroll.current += (this.scroll.target - this.scroll.current) * this.scroll.ease;
+                
+                if (Math.abs(this.scroll.target - this.scroll.current) < 0.1 && !gsap.globalTimeline.isActive()) {
+                    this.scroll.current = this.scroll.target;
+                    this.animationFrameId = null; 
+                } else {
+                    this.animationFrameId = requestAnimationFrame(this.update.bind(this));
+                }
+
+                this.medias.forEach(media => media.update(this.scroll.current));
+                this.camera.lookAt(this.cameraLookAtTarget);
+                this.renderer.render(this.scene, this.camera);
+            }
+        }
+    </script>
+</body>
+</html>

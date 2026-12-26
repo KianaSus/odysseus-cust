@@ -19,6 +19,7 @@ from src.agent_loop import (
     _detect_admin_intent,
     _compute_final_metrics,
     _append_tool_results,
+    _get_time_period,
 )
 
 
@@ -416,3 +417,46 @@ class TestWebSearchSourcesKeyLookup:
         src_text = result.get("output") or result.get("results") or result.get("stdout") or ""
         assert src_text != ""
         assert "SOURCES" in src_text
+
+
+# ---------------------------------------------------------------------------
+# _get_time_period — time-of-day label
+# ---------------------------------------------------------------------------
+
+class TestTimeOfDayPeriod:
+    """Test time-of-day period classification."""
+
+    def test_early_morning(self):
+        assert _get_time_period(6) == "morning (pagi)"
+
+    def test_late_morning(self):
+        assert _get_time_period(11) == "morning (pagi)"
+
+    def test_noon(self):
+        assert _get_time_period(12) == "afternoon (siang)"
+
+    def test_early_afternoon(self):
+        assert _get_time_period(14) == "afternoon (siang)"
+
+    def test_late_afternoon(self):
+        assert _get_time_period(16) == "late afternoon (sore)"
+
+    def test_evening(self):
+        assert _get_time_period(19) == "evening (malam)"
+
+    def test_late_evening(self):
+        assert _get_time_period(20) == "evening (malam)"
+
+    def test_night(self):
+        assert _get_time_period(23) == "night (larut malam)"
+
+    def test_midnight(self):
+        assert _get_time_period(0) == "night (larut malam)"
+
+    def test_predawn(self):
+        assert _get_time_period(3) == "night (larut malam)"
+
+    def test_dawn_boundary(self):
+        """Hour 5 is the first morning hour."""
+        assert _get_time_period(5) == "morning (pagi)"
+        assert _get_time_period(4) == "night (larut malam)"
